@@ -1,0 +1,31 @@
+# CI for VoiceClone on gnostr-cloud (uranus). Native first-party (GitLab-style)
+# schema parsed by the native executor — top-level `stages` + `jobs`, each job
+# carrying stage / runs-on / rules / script. Runs IN the `ariel` gVisor
+# ci-runner pod (python3 ships in the unified image).
+#
+# Scope: a SANITY byte-compile of the Python — no real test suite, no deps
+# install (VoiceClone has no requirements file). This just proves the source
+# parses/compiles so a syntactically broken push is caught. The repo is on the
+# server ref-poll watch list, so a push to `main` (or a v* tag) auto-runs this.
+
+stages:
+  - validate
+
+jobs:
+  py-compile:
+    stage: validate
+    runs-on: ariel
+    rules:
+      branches:
+        - main
+      tags:
+        - v*
+    script:
+      - |
+        set -e
+        export HOME=/tmp
+        echo "python: $(python3 --version 2>&1)"
+        # Byte-compile every tracked .py (syntax check only — no execution, no
+        # network, no deps). -q keeps the log quiet; a SyntaxError fails the job.
+        python3 -m compileall -q .
+        echo "VoiceClone: all Python sources compiled cleanly"
