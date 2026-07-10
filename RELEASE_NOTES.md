@@ -2,6 +2,25 @@
 
 Newest first. Each tagged release (`vMAJOR.MINOR.PATCH`) gets an entry here.
 
+## v0.6.1 — 2026-07-09
+
+**Fix startup crash: floor `datasets` to `>=3`.**
+
+Both launchers pulled `f5-tts`, which declares `datasets` with no lower bound.
+The resolver settled on `datasets` 2.14.4 (Aug 2023), whose
+`_ArrayXDExtensionType` subclasses `pyarrow.PyExtensionType` — removed in
+pyarrow 15. Against the current pyarrow (24.x) every start died with:
+
+```
+AttributeError: module 'pyarrow' has no attribute 'PyExtensionType'
+```
+
+`datasets` is only reached transitively (`f5_tts.api` → `model.trainer` →
+`model.dataset`) and is unused at inference time, so nothing else changes.
+Adding `--with 'datasets>=3'` to `serve.sh` and `serve-dgx.sh` resolves
+`datasets` 5.0.0 against pyarrow 24. Note `UV_CONSTRAINT` is *not* honored by
+`uv run`, so the floor has to be an explicit `--with`.
+
 ## v0.6.0 — 2026-05-28
 
 **Batch TTS daemon work orders (MVP floor: WO-1 + WO-3).**
