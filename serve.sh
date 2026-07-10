@@ -55,8 +55,11 @@ echo
 
 export PYTHONUNBUFFERED=1
 
+# f5-tts declares `datasets` unpinned and the resolver lands on 2.14.4, which
+# subclasses pyarrow.PyExtensionType — removed in pyarrow 15. Floor it forward.
 exec uv run --python 3.11 \
-    --with f5-tts --with torch --with torchaudio --with faster-whisper \
+    --with f5-tts --with 'datasets>=3' \
+    --with torch --with torchaudio --with faster-whisper \
     python3 web_tts_server.py \
     --port "$PORT" \
     --device "$DEVICE" \
